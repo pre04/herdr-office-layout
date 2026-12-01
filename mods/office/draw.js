@@ -4,6 +4,7 @@ import { div, image, svg } from "gpui-kit";
 import { h_flex, v_flex, Input } from "gpui-base";
 import { run, shared, setShared, props, window as osWindow } from "herdr";
 import { archiveList, archivedIds, daysLeft, ARCHIVE_DAYS } from "./archive.js";
+import { art, photo, skin, skins } from "./skin.js";
 import { agents, spaces, panes } from "./source.js";
 import { C, statusOf, officeStatus } from "./theme.js";
 import { truncate, formatDuration, formatChip, safeId, dirBase, fnv } from "./text.js";
@@ -31,7 +32,7 @@ function iconOf(program, size) {
 
 function countChip(id, n, label, color, active, status) {
   return stop(div().id(id).px(8).h(22).flex().items_center().gap(6).rounded(11)
-    .bg(active ? "#3a465c" : C.chip)
+    .bg(active ? C.hover : C.chip)
     .cursor_pointer()
     .on_click(() => setShared("office.status", active ? "" : status))
     .child(div().size(7).rounded(4).bg(color))
@@ -62,7 +63,8 @@ export function drawHeader(view) {
   };
   return h_flex().id("office-header").size_full().items_center().px(12).gap(10).bg(C.header).text_color(C.ink)
     .when(mac, (el) => el.pl(78))
-    .child(div().text_size(13).font_weight(800).child("HERDR OFFICE"))
+    .child(titleMark())
+    .child(skinButton(view))
     .child(countChip("count-desks", withShells(list, panes(), spaces()).length, "desks", C.soft, false, ""))
     .child(countChip("count-need", counts.blocked, "need you", statusOf("blocked").fg, status === "blocked", "blocked"))
     .child(countChip("count-working", counts.working, "working", statusOf("working").fg, status === "working", "working"))
@@ -85,11 +87,40 @@ export function drawHeader(view) {
     .when(!!os?.buttons, (el) => el.child(windowButtons(os)));
 }
 
+// The skin's title, with its logo under it when it has one.
+function titleMark() {
+  const s = skin();
+  const title = div().text_size(13).font_weight(800).text_color(C.title).child(s.title || "HERDR OFFICE");
+  if (!s.logo) return title;
+  return v_flex().items_center().gap(0).child(title).child(image(art(s.logo)).w(44).h(10));
+}
+
+// The theme picker: the shown skin, opening a list of every skin.
+function skinButton(view) {
+  return stop(h_flex().id("skin-switch").px(10).h(24).gap(6).items_center().rounded(12).bg(C.chip)
+    .cursor_pointer().hover((s) => s.bg(C.hover))
+    .on_click(() => view.openSkins())
+    .child(div().text_size(10).text_color(C.dim).child("theme"))
+    .child(div().text_size(11).font_weight(600).text_color(C.ink).child(skin().name))
+    .child(div().text_size(10).text_color(C.dim).child("▾")));
+}
+
+export function drawSkins(view) {
+  const shown = skin().id;
+  const rows = skins().map((s) => stop(h_flex().id(`pick-skin-${safeId(s.id)}`).h(30).px(10).gap(8).items_center().rounded(6).cursor_pointer()
+    .bg(s.id === shown ? C.chip : "#00000000")
+    .hover((st) => st.bg(C.hover))
+    .on_click(() => view.pickSkin(s.id))
+    .child(div().w(12).text_size(11).text_color(C.good).child(s.id === shown ? "✓" : ""))
+    .child(div().flex_1().text_size(12).font_weight(s.id === shown ? 700 : 500).text_color(C.ink).child(s.name))));
+  return v_flex().id("office-skins").w_full().p(6).gap(2).rounded(10).bg(C.card).border(1).border_color(C.line).children(rows);
+}
+
 // One button, the shown space, opening a list of every space.
 function spaceButton(view) {
   const active = spaces().find((s) => s.active);
   return stop(h_flex().id("space-switch").px(10).h(24).gap(6).items_center().rounded(12).bg(C.chip)
-    .cursor_pointer().hover((s) => s.bg("#3a465c"))
+    .cursor_pointer().hover((s) => s.bg(C.hover))
     .on_click(() => view.openSpaces())
     .child(div().text_size(11).font_weight(600).text_color(C.ink).child(truncate(active?.name || "space", 20)))
     .child(div().text_size(10).text_color(C.dim).child(((n) => `${n > 1 ? n + " " : ""}▾`)(spaces().filter((s) => !archivedIds(shared("office.archive")).has(s.id)).length))));
@@ -174,7 +205,7 @@ function spaceChips() {
   const list = spaces().filter((s) => !hidden.has(s.id));
   const shown = list.slice(0, 4);
   const chips = shown.map((space) => stop(div().id(`space-${safeId(space.id)}`).px(8).h(22).flex().items_center().rounded(11)
-    .bg(space.active ? "#3a465c" : C.chip)
+    .bg(space.active ? C.hover : C.chip)
     .text_size(11).font_weight(600).text_color(space.active ? C.ink : C.soft)
     .cursor_pointer()
     .on_click(() => run("space.select", { id: space.id }))
@@ -186,7 +217,7 @@ function spaceChips() {
 function windowButtons(os) {
   const btn = (id, label, command) => stop(div().id(id).w(22).h(22).flex().items_center().justify_center()
     .rounded(4).text_size(12).text_color(C.soft).cursor_pointer()
-    .hover((s) => s.bg("#3a465c"))
+    .hover((s) => s.bg(C.hover))
     .on_click(() => run(command))
     .child(label));
   return h_flex().gap(2).children([
@@ -258,7 +289,7 @@ export function drawPane(view) {
 
 function paneButton(id, label, action) {
   return stop(div().id(id).px(6).h(18).flex().items_center().rounded(4).text_size(10).text_color(C.soft).cursor_pointer()
-    .hover((s) => s.bg("#3a465c"))
+    .hover((s) => s.bg(C.hover))
     .on_click((_e, cx) => { cx.stop_propagation(); action(); })
     .child(label));
 }
@@ -285,6 +316,64 @@ function permMarks(view, address) {
   const p = view.permsOf(address);
   const outside = typeof view.permsOutside === "function" && view.permsOutside(address).length > 0;
   return `${p.hire !== "off" ? " +" : ""}${p.talk !== "off" ? " ⇄" : ""}${outside ? " ?" : ""}`;
+}
+
+// A skin's extra lounge furniture (lounge.decor), placed in the lounge box:
+// across by `x` (a share of the width, centered, plus `dx`) or `left` /
+// `right` (px in from that side), and down by `top` or `bottom` (px). An
+// item is left out when the lounge is narrower than `minW` or shorter than
+// `minH`, so a small lounge does not pile it on the coffee or the couch.
+function loungeDecor(box) {
+  const items = skin().lounge?.decor || [];
+  return items.filter((d) => box.w >= (d.minW || 0) && box.h >= (d.minH || 0)).map((d, i) => {
+    const left = Number.isFinite(d.left) ? box.x + d.left
+      : Number.isFinite(d.right) ? box.x + box.w - d.right - d.w
+      : box.x + Math.round(box.w * (d.x ?? 0.5) - d.w / 2) + (d.dx || 0);
+    const el = image(art(d.art)).absolute().left(left).w(d.w).h(d.h);
+    const placed = Number.isFinite(d.top) ? el.top(box.y + d.top) : el.top(box.y + box.h - (d.bottom || 0) - d.h);
+    return d.opacity != null ? placed.opacity(d.opacity) : placed;
+  });
+}
+
+// A photo filling `box` like CSS cover: scaled by its `aspect` (width over
+// height) until it covers the box, centered, clipped to the box's corners.
+// Clicks go through to the floor below.
+function photoLayer(id, spec, box) {
+  const aspect = spec.aspect || 1.5;
+  const w = Math.max(1, box.w);
+  const h = Math.max(1, box.h);
+  const iw = w / h > aspect ? w : h * aspect;
+  const ih = w / h > aspect ? w / aspect : h;
+  return div().id(id).absolute().left(box.x).top(box.y).w(w).h(h).rounded(16).overflow_hidden()
+    .child(image(photo(spec.file)).absolute().left(Math.round((w - iw) / 2)).top(Math.round((h - ih) / 2)).w(Math.round(iw)).h(Math.round(ih))
+      .opacity(spec.opacity ?? 0.25));
+}
+
+// A skin's lounge backdrop: lounge-wide, `backdropAspect` tall (height over
+// width), standing behind the couch. The lounge is drawn to the bottom of the
+// pane, taller than scene.lounge.h, so the size comes from the width alone.
+function loungeBackdrop(scene) {
+  const l = skin().lounge;
+  const w = scene.lounge.w - 16;
+  const h = Math.round(w * (l.backdropAspect || 0.55));
+  return image(art(l.backdrop)).absolute().left(scene.lounge.x + 8).bottom((scene.couch?.bottom ?? COUCH_BOTTOM) + 20).w(w).h(h).opacity(0.7);
+}
+
+// The front of a desk below its top: drawer pulls, or a door's panels and knob.
+function deskFront(style) {
+  if (style === "door") {
+    return [
+      div().absolute().left(14).top(53).w(62).h(16).rounded(1).border(1).border_color(C.deskLine),
+      div().absolute().left(84).top(53).w(62).h(16).rounded(1).border(1).border_color(C.deskLine),
+      div().absolute().left(150).top(58).size(5).rounded(3).bg(C.deskKnob),
+      div().absolute().left(12).top(72).w(6).h(14).bg(C.deskLine),
+      div().absolute().left(146).top(72).w(6).h(14).bg(C.deskLine),
+    ];
+  }
+  return [
+    div().absolute().left(64).top(55).w(28).h(2).rounded(1).bg(C.deskLine),
+    div().absolute().left(64).top(63).w(28).h(2).rounded(1).bg(C.deskLine),
+  ];
 }
 
 function nameTag(person, selected, view) {
@@ -332,7 +421,7 @@ function personToken(person, spot, model, view) {
         ? { from: 0, to: 2, period: 520 }
         : { from: 0, to: 3, period: 2800 })
     .when(blocked, (el) => el.child(wavingArm(person, id)))
-    .child(image(`mods/office/${person.cast}-${pose}.svg`).absolute().left(Math.round(2 * scale)).top(0).w(Math.round(68 * scale)).h(Math.round(80 * scale)))
+    .child(image(art(`${person.cast}-${pose}.svg`)).absolute().left(Math.round(2 * scale)).top(0).w(Math.round(68 * scale)).h(Math.round(80 * scale)))
     // Held in front of the body, so drawn after it.
     .when(!!activity && activity !== "nap", (el) => el.child(activityProp(activity, id)));
   // A walk: as long as the distance needs at a stroll, after a small delay
@@ -478,7 +567,7 @@ function helperBlob(helper, i, view, more = 0) {
     // Busy and idle are placed the same way (a loop) so they line up exactly;
     // idle just breathes slowly instead of bobbing.
     .loop("top", busy ? { from: top, to: top - 3, period: 480 + i * 70 } : { from: top - 1, to: top - 2, period: 3200 })
-    .child(image(`mods/office/${cast}-${pose}.svg`).w(30).h(34).opacity(busy || st === "blocked" ? 1 : 0.7))
+    .child(image(art(`${cast}-${pose}.svg`)).w(30).h(34).opacity(busy || st === "blocked" ? 1 : 0.7))
     // A one-liner under each: what it runs, else its name.
     // Both labels stay inside the card's frame (desk-local -14..178).
     .when(!!label, (el) => el.child(div().absolute().top(33).left(-15).w(60).flex().justify_center()
@@ -540,8 +629,7 @@ function deskArt(desk, person, view, helpers = [], space = null) {
       .child(div().id(`tapl-${id}`).absolute().left(12).w(9).h(5).rounded(3).bg(color).loop("top", { from: 40, to: 37, period: 260 }))
       .child(div().id(`tapr-${id}`).absolute().left(31).w(9).h(5).rounded(3).bg(color).loop("top", { from: 37, to: 40, period: 310 })))
     .child(div().absolute().left(6).top(50).w(152).h(22).rounded(2).bg(C.deskFront))
-    .child(div().absolute().left(64).top(55).w(28).h(2).rounded(1).bg("#5a4630"))
-    .child(div().absolute().left(64).top(63).w(28).h(2).rounded(1).bg("#5a4630"))
+    .children(deskFront(skin().desk))
     .children(helpers.slice(0, HELPERS_SHOWN).map((helper, i) => helperBlob(helper, i, view,
       i === HELPERS_SHOWN - 1 ? Math.max(0, helpers.length - HELPERS_SHOWN) : 0)))
     // Name and tab at the bottom of the (taller) desk card.
@@ -571,7 +659,7 @@ function helperRows(helpers, view) {
     .children(helpers.map((h) => stop(h_flex().id(`hrow-${safeId(h.address)}`).h(30).px(4).gap(8).items_center().rounded(6).cursor_pointer()
       .hover((s) => s.bg("#2a3344"))
       .on_click((_e, cx) => { cx.stop_propagation(); view.openHelper(h.parent, h.address, cx); })
-      .child(image(`mods/office/${h.cast}-${helperPose(h)}.svg`).w(18).h(22))
+      .child(image(art(`${h.cast}-${helperPose(h)}.svg`)).w(18).h(22))
       .child(v_flex().flex_1()
         .child(div().text_size(11).font_weight(700).text_color(C.ink).child(truncate(h.name, 20)))
         .child(div().font_family("Geist Mono").text_size(9).text_color(C.soft).child(h.command ? truncate(h.command, 22) : "—")))
@@ -587,7 +675,7 @@ function helperCard(parent, h, model, view) {
   return cardShell(view)
     .child(h_flex().items_center().gap(8)
       .child(stop(div().id("detail-back").px(4).cursor_pointer().text_color(C.soft).on_click((_e, cx) => { cx.stop_propagation(); view.back(cx); }).child("←")))
-      .child(image(`mods/office/${h.cast}-${helperPose(h)}.svg`).w(30).h(36))
+      .child(image(art(`${h.cast}-${helperPose(h)}.svg`)).w(30).h(36))
       .child(v_flex().flex_1().gap(1)
         .child(div().text_size(14).font_weight(800).text_color(C.ink).child(truncate(h.name, 18)))
         .child(div().text_size(11).font_weight(700).text_color(helperColor(h)).child(helperWord(h))))
@@ -626,7 +714,7 @@ function detailCard(model, view) {
   // (cardShell). Pressing a person reopens it on release, so that still works.
   return cardShell(view)
     .child(h_flex().items_center().gap(8)
-      .child(image(`mods/office/${person.cast}-${person.status === "blocked" ? "hand" : person.status === "idle" || person.status === "unsure" ? "doze" : "sit"}.svg`).w(36).h(42))
+      .child(image(art(`${person.cast}-${person.status === "blocked" ? "hand" : person.status === "idle" || person.status === "unsure" ? "doze" : "sit"}.svg`)).w(36).h(42))
       .child(v_flex().flex_1().gap(1)
         .child(div().text_size(14).font_weight(800).text_color(C.ink).child(`${truncate(person.name, 20)}  ${person.programName}`))
         .child(div().text_size(11).font_weight(700).text_color(st.fg).child(st.label)))
@@ -749,7 +837,7 @@ function lookRow(person, view) {
         .border(on ? 2 : 1).border_color(on ? C.ink : "#00000000")
         .hover((s2) => s2.bg("#2a3344"))
         .on_click((_e, cx) => { cx.stop_propagation(); view.pickLook(person.address, i, cx); })
-        .child(image(`mods/office/${cast.id}-sit.svg`).w(20).h(23).ml(1)));
+        .child(image(art(`${cast.id}-sit.svg`)).w(20).h(23).ml(1)));
     })));
 }
 
@@ -759,7 +847,7 @@ function renameRow(k, v, id, action) {
     .child(div().w(64).flex_none().text_size(11).text_color(C.dim).child(k))
     .child(div().flex_1().text_size(11).text_color(C.ink).child(truncate(String(v ?? "—"), 22)))
     .child(stop(div().id(id).px(6).h(18).flex().items_center().rounded(4).text_size(10).text_color(C.soft).cursor_pointer()
-      .hover((s) => s.bg("#3a465c"))
+      .hover((s) => s.bg(C.hover))
       .on_click((_e, cx) => { cx.stop_propagation(); action(); cx.notify(); })
       .child("Rename")));
 }
@@ -783,7 +871,8 @@ export function drawFloor(model, view) {
   // normal size K, unless the pane is too short for the office: then the
   // floor shrinks (down to MIN_K) until it fits, and grows back when there
   // is room. Twice, because a smaller scale fits more desks per row.
-  const lay = (k) => layoutFloor({ width: view.width / k, height: view.height / k, groups: model.groups, loungeW: view.loungeW, loungeSeats: view.loungeSeats, wander: { now: Date.now(), asleep: (address) => activityOf(address) === "nap" } });
+  const lounge = skin().lounge || {};
+  const lay = (k) => layoutFloor({ width: view.width / k, height: view.height / k, groups: model.groups, loungeW: view.loungeW, loungeSeats: view.loungeSeats, loungeShare: lounge.share, loungeCap: lounge.cap, wander: { now: Date.now(), asleep: (address) => activityOf(address) === "nap" } });
   // The largest scale that fits: a smaller scale can fit more desks per row
   // and need fewer rows, so "shrink by the overflow" overshoots. A short
   // binary search over [MIN_K, K] finds the biggest one that fits.
@@ -811,6 +900,8 @@ export function drawFloor(model, view) {
   view.scaleNow = k;
   view.scene = scene;
   const drag = view.deskDrag;
+  // How tall the world is drawn: the pane, or the content when that is taller.
+  const worldH = Math.max(view.height / k, scene.contentH);
   // At least the pane's height (min_h_full) and at least the content's, so
   // the bottom-anchored lounge, couch and rugs always have a real bottom.
   const world = div().id("office-world").relative().w_full().min_h_full().h(scene.contentH)
@@ -819,35 +910,46 @@ export function drawFloor(model, view) {
     .on_hover((on, cx) => { if (!on) view.cancelDeskDrag(cx); })
     .when(!!drag, (el) => el.cursor_grabbing())
     .child(div().absolute().left(scene.lounge.x).top(scene.lounge.y).w(scene.lounge.w).when(scene.fits, (el) => el.bottom(12 + (scene.lift || 0))).when(!scene.fits, (el) => el.h(scene.lounge.h)).rounded(16).bg(C.lounge).border(1).border_color(C.loungeEdge))
-    .child(div().absolute().left(scene.lounge.x + 12).top(scene.lounge.y + 8).text_size(10).font_weight(700).text_color(C.dim).child("LOUNGE"))
+    .when(!!skin().photos?.lounge, (el) => el.child(photoLayer("photo-lounge", skin().photos.lounge,
+      { x: scene.lounge.x, y: scene.lounge.y, w: scene.lounge.w, h: worldH - scene.lounge.y - 12 - (scene.lift || 0) })))
+    .child(div().absolute().left(scene.lounge.x + 12).top(scene.lounge.y + 8).text_size(10).font_weight(700).text_color(C.dim).child(skin().lounge?.label || "LOUNGE"))
+    // A skin's backdrop sits low in the lounge, behind the couch and loungers.
+    .when(!!skin().lounge?.backdrop, (el) => el.child(loungeBackdrop(scene)))
     // The coffee machine stands on a small table.
     .child(div().absolute().left(scene.coffee.x - 6).top(scene.coffee.y + scene.coffee.h - 6).w(scene.coffee.w + 12).h(7).rounded(2).bg(C.desk))
     .child(div().absolute().left(scene.coffee.x - 2).top(scene.coffee.y + scene.coffee.h + 1).w(5).h(26).bg(C.deskFront))
     .child(div().absolute().left(scene.coffee.x + scene.coffee.w - 3).top(scene.coffee.y + scene.coffee.h + 1).w(5).h(26).bg(C.deskFront))
-    .child(image("mods/office/coffee.svg").absolute().left(scene.coffee.x).top(scene.coffee.y).w(scene.coffee.w).h(scene.coffee.h))
+    .child(image(art("coffee.svg")).absolute().left(scene.coffee.x).top(scene.coffee.y).w(scene.coffee.w).h(scene.coffee.h))
     // Steam off the mug: two soft wisps that rise and fade, out of step.
-    .child(div().id("steam-a").absolute().left(scene.coffee.x + 12).w(3).h(7).rounded(2).bg("#9bb7c9")
+    .child(div().id("steam-a").absolute().left(scene.coffee.x + 12).w(3).h(7).rounded(2).bg(C.steam)
       .loop("top", { from: scene.coffee.y + 54, to: scene.coffee.y + 42, period: 2200 })
       .loop("opacity", { from: 0.6, to: 0, period: 2200 }))
-    .child(div().id("steam-b").absolute().left(scene.coffee.x + 17).w(3).h(6).rounded(2).bg("#9bb7c9")
+    .child(div().id("steam-b").absolute().left(scene.coffee.x + 17).w(3).h(6).rounded(2).bg(C.steam)
       .loop("top", { from: scene.coffee.y + 52, to: scene.coffee.y + 38, period: 2900 })
       .loop("opacity", { from: 0.5, to: 0, period: 2900 }))
-    .child(image("mods/office/shelf.svg").absolute().left(scene.shelf.x).top(scene.shelf.y).w(scene.shelf.w).h(scene.shelf.h))
+    .child(image(art("shelf.svg")).absolute().left(scene.shelf.x).top(scene.shelf.y).w(scene.shelf.w).h(scene.shelf.h))
     // The couch is drawn from shapes (same colors as couch.svg) so it can be
     // as wide as the lounge with one cushion under each seat: the svg keeps
     // its shape and its two cushions, so wider seats missed them.
-    .child(div().absolute().left(scene.couch.x + 8).bottom(scene.couch.bottom + 22).w(scene.couch.w - 16).h(36).rounded(12).bg("#4a4358"))
-    .child(div().absolute().left(scene.couch.x + 4).bottom(scene.couch.bottom + 10).w(scene.couch.w - 8).h(28).rounded(10).bg("#5c546c"))
-    .children((scene.couchSeats || []).map((c) => div().absolute().left(c - 28).bottom(scene.couch.bottom + 16).w(56).h(18).rounded(6).bg("#6a6280")))
-    .child(div().absolute().left(scene.couch.x + 2).bottom(scene.couch.bottom + 10).w(18).h(30).rounded(8).bg("#3e384c"))
-    .child(div().absolute().left(scene.couch.x + scene.couch.w - 20).bottom(scene.couch.bottom + 10).w(18).h(30).rounded(8).bg("#3e384c"));
+    .child(div().absolute().left(scene.couch.x + 8).bottom(scene.couch.bottom + 22).w(scene.couch.w - 16).h(36).rounded(12).bg(C.couchBack))
+    .child(div().absolute().left(scene.couch.x + 4).bottom(scene.couch.bottom + 10).w(scene.couch.w - 8).h(28).rounded(10).bg(C.couchBase))
+    .children((scene.couchSeats || []).map((c) => div().absolute().left(c - 28).bottom(scene.couch.bottom + 16).w(56).h(18).rounded(6).bg(C.couchSeat)))
+    .child(div().absolute().left(scene.couch.x + 2).bottom(scene.couch.bottom + 10).w(18).h(30).rounded(8).bg(C.couchArm))
+    .child(div().absolute().left(scene.couch.x + scene.couch.w - 20).bottom(scene.couch.bottom + 10).w(18).h(30).rounded(8).bg(C.couchArm))
+    .children(loungeDecor({ x: scene.lounge.x, y: scene.lounge.y, w: scene.lounge.w, h: worldH - scene.lounge.y - 12 }));
 
   for (const rug of scene.rugs) {
-    const tint = rug.tint || { fill: "#222a38", edge: "#3c4a60" };
+    const tint = rug.tint || { fill: C.rug, edge: C.rugEdge };
     world.child(div().absolute().left(rug.x).top(rug.y)
       .when(rug.last, (el) => el.right(12)).when(!rug.last, (el) => el.w(rug.w))
       .when(rug.bottomRow && scene.fits, (el) => el.bottom(12)).when(!(rug.bottomRow && scene.fits), (el) => el.h(rug.h)).rounded(16).bg(tint.fill).border(1).border_color(tint.edge));
     world.child(div().absolute().left(rug.x + 12).top(rug.y + 6).text_size(10).font_weight(700).text_color(C.soft).child(truncate(String(rug.name || "space").toUpperCase(), 28)));
+  }
+  // A skin's office photo, faded over the rugs and under the desks.
+  if (skin().photos?.office && scene.rugs.length) {
+    const x = Math.min(...scene.rugs.map((r) => r.x));
+    const y = Math.min(...scene.rugs.map((r) => r.y));
+    world.child(photoLayer("photo-office", skin().photos.office, { x, y, w: view.width / k - x - 12, h: worldH - y - 12 }));
   }
   // Seated people go down before the desks so the desk is drawn in front of them.
   const seated = (person) => scene.spots[person.address]?.where === "desk";

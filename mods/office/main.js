@@ -22,8 +22,9 @@ import { notices } from "./notices.js";
 import { Clocks, dayKey } from "./punch.js";
 import { matches } from "./filter.js";
 import { answerText, deliver, deliverKeys, stillSameMenu } from "./send.js";
-import { drawFloor, drawHeader, drawRail, drawPane, drawHire, drawStandup, drawSpaces, drawDesks } from "./draw.js";
+import { drawFloor, drawHeader, drawRail, drawPane, drawHire, drawStandup, drawSpaces, drawDesks, drawSkins } from "./draw.js";
 import { findNode, floorCollapsed, rememberSplit, collapseArgs, expandPlan, TOP_ID } from "./collapse.js";
+import { useSkin, skin, skinById } from "./skin.js";
 
 const PUNCH_STORE = "office.punch.v1";
 const SINCE_STORE = "office.since.v1";
@@ -37,6 +38,7 @@ const GRANT_STORE = "office.grants.v1";
 // it: local storage is per mod props, and the button lives on the rail.
 const FLOOR_STORE = "office.floor.v1";
 const ARCHIVE_STORE = "office.archive.v1";
+const SKIN_STORE = "office.skin.v1";
 
 // The installed-agent list is slow to build (knownAgents() probes every program),
 // so it is looked up once by the floor in the background, kept in shared state
@@ -182,6 +184,11 @@ export default class Office extends View {
     const savedArchive = readJson(ARCHIVE_STORE);
     if (!Array.isArray(shared("office.archive")) && Array.isArray(savedArchive)) setShared("office.archive", archiveList(savedArchive));
     this.savedArchive = JSON.stringify(archiveList(savedArchive));
+    // The theme: the one picked last, else the layout's `skin` prop, else classic.
+    const savedSkin = readJson(SKIN_STORE);
+    const startSkin = typeof savedSkin === "string" ? savedSkin : typeof given.skin === "string" ? given.skin : null;
+    if (startSkin && typeof shared("office.skin") !== "string") setShared("office.skin", skinById(startSkin).id);
+    this.savedSkin = savedSkin;
 
     const lounge = readJson(LOUNGE_STORE);
     if (lounge && Number.isFinite(lounge.w)) this.loungeW = lounge.w;
@@ -306,7 +313,7 @@ export default class Office extends View {
     const query = typeof shared("office.filter") === "string" ? shared("office.filter") : "";
     const status = typeof shared("office.status") === "string" ? shared("office.status") : "";
     const visible = all.filter((person) => matches(person, query, status));
-    const roomMap = assignRooms(spaces());
+    const roomMap = assignRooms(spaces(), skin().rugs || undefined);
     let groups = groupsOf(visible, spaces(), roomMap);
     if (!groups.length) {
       const active = spaces().find((s) => s.active) || spaces()[0];
@@ -340,6 +347,7 @@ export default class Office extends View {
     }
     this.ticks += 1;
     this.sweepArchive();
+    this.persistSkin();
     this.nameHires();
     if (this.ticks % 15 === 0) this.persist();
     this.publish();
@@ -517,6 +525,15 @@ export default class Office extends View {
     writeJson(SEAT_STORE, this.seats || {});
     writeJson(SINCE_STORE, { day: dayKey(), entries: this.since || {} });
     if (this.clocks) writeJson(PUNCH_STORE, { day: dayKey(), snapshot: this.clocks.snapshot() });
+    this.persistSkin();
+  }
+
+  // Storage is per copy, so the floor keeps the picker's choice for next start.
+  persistSkin() {
+    const id = shared("office.skin");
+    if (typeof id !== "string" || id === this.savedSkin || checking()) return;
+    writeJson(SKIN_STORE, id);
+    this.savedSkin = id;
   }
 
   // Floor copy, every tick: close spaces archived past the limit, bring one
@@ -903,6 +920,16 @@ export default class Office extends View {
 
   pickDesk(address) {
     run("agent.focus", { terminal: address });
+    const overlay = props()?.overlay;
+    if (overlay) closeOverlay(overlay);
+  }
+
+  openSkins() {
+    openOverlay({ mod: "office", props: { role: "skins" }, kind: "popup", width: 200, frame: "none" });
+  }
+
+  pickSkin(id) {
+    setShared("office.skin", skinById(id).id);
     const overlay = props()?.overlay;
     if (overlay) closeOverlay(overlay);
   }
@@ -1365,6 +1392,7 @@ export default class Office extends View {
   }
 
   render() {
+    useSkin(shared("office.skin"));
     // Padding under the panes, as wide as the gaps beside them.
     if (this.role === "foot") return div().size_full().bg("#0e131a");
     // Only the floor shrinks to fit; every other view is drawn at K.
@@ -1376,6 +1404,7 @@ export default class Office extends View {
     if (this.role === "standup") return drawStandup(this);
     if (this.role === "spaces") return drawSpaces(this);
     if (this.role === "desks") return drawDesks(this);
+    if (this.role === "skins") return drawSkins(this);
     this.model = this.floorModel();
     return drawFloor(this.model, this);
   }

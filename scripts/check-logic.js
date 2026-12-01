@@ -319,3 +319,32 @@ import("../mods/office/people.js").then(({ withShells }) => {
   assert.equal(without(list, "s1").length, 2);
   assert.equal(withArchived(list, { id: "s1", name: "again" }, t0 + 5).filter((e) => e.id === "s1").length, 1);
 }
+
+// Skins: switching resets the palette, art falls back to the mod's own files,
+// and every file a skin lists exists in its folder.
+{
+  const { C, BASE_C } = await import("../mods/office/theme.js");
+  const { useSkin, art, skins, skinById } = await import("../mods/office/skin.js");
+  const fs = await import("node:fs");
+  assert.equal(skinById("nope").id, "classic");
+  useSkin("amazon");
+  assert.notEqual(C.floor, BASE_C.floor);
+  assert.equal(art("ada-sit.svg"), "mods/office/skins/amazon/ada-sit.svg");
+  assert.equal(art("couch.svg"), "mods/office/couch.svg");
+  useSkin("classic");
+  assert.equal(C.floor, BASE_C.floor);
+  assert.equal(art("ada-sit.svg"), "mods/office/ada-sit.svg");
+  const ids = new Set();
+  for (const s of skins()) {
+    assert.ok(s.id && s.name && !ids.has(s.id), "skins need a unique id and a name");
+    ids.add(s.id);
+    for (const key of Object.keys(s.colors || {})) assert.ok(key in BASE_C, `${s.id}: unknown color ${key}`);
+    useSkin(s.id);
+    const decor = (s.lounge?.decor || []).map((d) => d.art);
+    for (const file of [...(s.art || []), s.logo, s.lounge?.backdrop, ...decor, "shelf.svg", "ada-sit.svg"].filter(Boolean)) {
+      const path = art(file);
+      assert.ok(fs.existsSync(new URL(`../${path}`, import.meta.url)), `${s.id}: missing ${path}`);
+    }
+  }
+  useSkin("classic");
+}

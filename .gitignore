@@ -3,3 +3,6 @@ mods/**/jsconfig.json
 mods/**/*.d.ts
 node_modules/
 .DS_Store
+
+# Skin photos: personal pictures, usually not ours to share.
+mods/office/skins/*/photos/

@@ -25,7 +25,23 @@ export const C = {
   bubbleInk: "#ffe6a8",
   seat: "#2a3344",
   good: "#8ee0a8",
+  // Scenery a skin may restyle (skins/*.js `colors`).
+  title: "#e7eef8",
+  deskLine: "#5a4630",
+  deskKnob: "#d9b25a",
+  rug: "#222a38",
+  rugEdge: "#3c4a60",
+  couchBack: "#4a4358",
+  couchBase: "#5c546c",
+  couchSeat: "#6a6280",
+  couchArm: "#3e384c",
+  steam: "#9bb7c9",
+  hover: "#3a465c",
 };
+
+// The palette before any skin. useSkin() resets C to this, then applies the
+// skin's own colors, so switching skins never leaves one's colors behind.
+export const BASE_C = Object.freeze({ ...C });
 
 export const STATUS = {
   working: { label: "WORKING", fg: "#5ce08a" },

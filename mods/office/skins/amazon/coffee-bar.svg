@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 80">
+  <ellipse cx="60" cy="78" rx="56" ry="2.5" fill="#000" opacity="0.22"/>
+  <!-- two espresso machines -->
+  <rect x="10" y="12" width="34" height="34" rx="5" fill="#c9ced6"/>
+  <rect x="14" y="16" width="26" height="9" rx="2" fill="#1c2430"/>
+  <circle cx="19" cy="20.5" r="1.6" fill="#8ee0a8"/>
+  <rect x="22" y="30" width="10" height="5" rx="1" fill="#2a3344"/>
+  <rect x="21" y="38" width="11" height="8" rx="2" fill="#f4efe4"/>
+  <rect x="60" y="8" width="38" height="38" rx="5" fill="#2b2f36"/>
+  <rect x="64" y="12" width="30" height="10" rx="2" fill="#101418"/>
+  <circle cx="69" cy="17" r="1.6" fill="#ff9900"/>
+  <rect x="73" y="28" width="12" height="5" rx="1" fill="#555c66"/>
+  <rect x="72" y="37" width="13" height="9" rx="2" fill="#f4efe4"/>
+  <!-- cups -->
+  <rect x="48" y="38" width="8" height="8" rx="1.5" fill="#ff9900"/>
+  <rect x="102" y="38" width="8" height="8" rx="1.5" fill="#146eb4"/>
+  <!-- wooden counter -->
+  <rect x="2" y="46" width="116" height="8" rx="2" fill="#d2ac72"/>
+  <rect x="6" y="54" width="108" height="22" rx="2" fill="#b98c52"/>
+  <rect x="12" y="58" width="44" height="14" rx="1" fill="none" stroke="#9a7240" stroke-width="1.2"/>
+  <rect x="64" y="58" width="44" height="14" rx="1" fill="none" stroke="#9a7240" stroke-width="1.2"/>
+</svg>

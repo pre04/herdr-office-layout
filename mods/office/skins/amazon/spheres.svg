@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 180">
+  <defs>
+    <pattern id="lattice" width="12" height="12" patternUnits="userSpaceOnUse">
+      <path d="M0 0 L12 12 M12 0 L0 12" stroke="#b8dcea" stroke-width="0.7" opacity="0.6"/>
+    </pattern>
+  </defs>
+  <ellipse cx="100" cy="177" rx="98" ry="4" fill="#000" opacity="0.25"/>
+  <!-- side domes -->
+  <path d="M2 176 A50 58 0 0 1 102 176 Z" fill="#335f57"/>
+  <path d="M98 176 A50 58 0 0 1 198 176 Z" fill="#335f57"/>
+  <!-- trees in the side domes -->
+  <g fill="#4f9a5e"><circle cx="34" cy="146" r="16"/><circle cx="54" cy="138" r="14"/><circle cx="150" cy="140" r="15"/><circle cx="170" cy="148" r="14"/></g>
+  <path d="M42 176 L42 150 M160 176 L160 150" stroke="#6b4a2e" stroke-width="4"/>
+  <path d="M2 176 A50 58 0 0 1 102 176 Z" fill="url(#lattice)"/>
+  <path d="M98 176 A50 58 0 0 1 198 176 Z" fill="url(#lattice)"/>
+  <!-- the big dome and its tall tree -->
+  <path d="M28 176 A72 92 0 0 1 172 176 Z" fill="#3e7366"/>
+  <path d="M100 176 C98 150 96 128 100 96 M100 140 C88 126 80 118 70 112 M100 128 C112 118 120 110 132 106" stroke="#6b4a2e" stroke-width="6" fill="none" stroke-linecap="round"/>
+  <g fill="#4f9a5e"><circle cx="100" cy="86" r="28"/><circle cx="72" cy="106" r="20"/><circle cx="130" cy="102" r="21"/></g>
+  <g fill="#6fbf73"><circle cx="92" cy="78" r="16"/><circle cx="112" cy="84" r="14"/><circle cx="66" cy="100" r="11"/><circle cx="136" cy="96" r="12"/></g>
+  <g fill="#9ad99c" opacity="0.8"><circle cx="88" cy="70" r="5"/><circle cx="118" cy="78" r="4"/><circle cx="70" cy="96" r="3.5"/></g>
+  <!-- ferns along the floor -->
+  <g fill="#5cb36e"><ellipse cx="56" cy="170" rx="18" ry="8"/><ellipse cx="100" cy="168" rx="22" ry="9"/><ellipse cx="146" cy="170" rx="18" ry="8"/></g>
+  <path d="M28 176 A72 92 0 0 1 172 176 Z" fill="url(#lattice)"/>
+  <path d="M28 176 A72 92 0 0 1 172 176" fill="none" stroke="#b8dcea" stroke-width="1.2" opacity="0.7"/>
+</svg>

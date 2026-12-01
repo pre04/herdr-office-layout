@@ -76,3 +76,10 @@ export function pickCast(saved, address, index) {
   next[address] = i;
   return next;
 }
+
+// Every blob picture name (cast x pose), for a skin that redraws the cast.
+export function castArt(casts = CAST) {
+  const out = [];
+  for (const cast of casts) for (const pose of ["sit", "hand", "doze", "type", "wave"]) out.push(`${cast.id}-${pose}.svg`);
+  return out;
+}

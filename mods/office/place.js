@@ -80,14 +80,14 @@ export function scatterSpots(band, top, want = 12) {
   return placed.map((p) => ({ x: Math.round(p.x), y: Math.round(p.y) }));
 }
 
-export function layoutFloor({ width, height, groups, loungeW: wanted, loungeSeats = null, wander = null }) {
+export function layoutFloor({ width, height, groups, loungeW: wanted, loungeSeats = null, wander = null, loungeShare = 0.17, loungeCap = 230 }) {
   const w = Math.max(720, Math.round(width || 1200));
   const h = Math.max(320, Math.round(height || 460));
   // The person can drag the lounge wider or narrower (see draw.js); otherwise
-  // about a sixth of the floor.
+  // `loungeShare` of the floor (a skin can ask for more), at most `loungeCap`.
   const loungeW = Number.isFinite(wanted)
     ? Math.round(Math.min(loungeMax(w), Math.max(LOUNGE_MIN, wanted)))
-    : Math.round(Math.min(230, Math.max(176, w * 0.17)));
+    : Math.round(Math.min(loungeCap, loungeMax(w), Math.max(176, w * loungeShare)));
   const frontH = 132;
   const workX = GAP + loungeW + GAP;
   const workW = Math.max(280, w - workX - GAP);

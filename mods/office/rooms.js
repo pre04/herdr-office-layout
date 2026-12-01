@@ -15,7 +15,7 @@ export const RUGS = [
 
 export const PLAIN_RUG = { fill: "#222a38", edge: "#3c4a60" };
 
-export function assignRooms(spaces = []) {
+export function assignRooms(spaces = [], rugs = RUGS) {
   const ids = [];
   const names = new Map();
   for (const space of spaces) {
@@ -27,7 +27,7 @@ export function assignRooms(spaces = []) {
   const rooms = new Map();
   if (ids.length < 2) return rooms;
   ids.forEach((id, i) => {
-    const tint = RUGS[i % RUGS.length];
+    const tint = rugs[i % rugs.length];
     rooms.set(id, { index: i, name: names.get(id), fill: tint.fill, edge: tint.edge });
   });
   return rooms;
